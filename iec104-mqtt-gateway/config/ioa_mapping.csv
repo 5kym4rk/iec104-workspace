@@ -1,0 +1,11 @@
+ioa,type,direction,mqtt_topic,description
+1001,M_SP_NA_1,monitor,edge/edge0/channel/meter1/Type1Bit,Type 1 single point
+1002,M_DP_NA_1,monitor,edge/edge0/channel/meter1/Type3DoublePoint,Type 3 double point
+1003,M_ME_NC_1,monitor,edge/edge0/channel/meter1/Type13MeasuredFloat,Type 13 measured float
+1004,M_SP_TB_1,monitor,edge/edge0/channel/meter1/Type30BitTime,Type 30 single point with time
+1005,M_DP_TB_1,monitor,edge/edge0/channel/meter1/Type31DoublePointTime,Type 31 double point with time
+1006,M_ME_TF_1,monitor,edge/edge0/channel/meter1/Type36MeasuredFloatTime,Type 36 measured float with time
+2001,C_SC_NA_1,command,edge/edge0/channel/meter1/Type45SetBit,Type 45 single command
+2002,C_DC_NA_1,command,edge/edge0/channel/meter1/Type46SetDoublePoint,Type 46 double command
+2003,C_SE_NA_1,command,edge/edge0/channel/meter1/Type48SetNormalized,Type 48 setpoint normalized
+2004,C_SE_NC_1,command,edge/edge0/channel/meter1/Type50SetFloat,Type 50 setpoint float
