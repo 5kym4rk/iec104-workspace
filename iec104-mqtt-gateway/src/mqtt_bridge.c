@@ -112,10 +112,11 @@ int mqtt_publish_command_by_topic(const char *topic, const char *payload) {
     return 0;
 }
 
-int mqtt_publish_command_by_ioa(int ioa, const char *payload) {
-    const IoaMapping *map = ioa_mapping_find_by_ioa(ioa, MAP_DIR_COMMAND);
+int mqtt_publish_command(int server_index, int ioa, const char *payload) {
+    const IoaMapping *map =
+        ioa_mapping_find_by_server_ioa(server_index, ioa, MAP_DIR_COMMAND);
     if (!map) {
-        printf("[MQTT] No command mapping for IOA=%d\n", ioa);
+        printf("[MQTT] No command mapping for server=%d IOA=%d\n", server_index, ioa);
         return -1;
     }
 

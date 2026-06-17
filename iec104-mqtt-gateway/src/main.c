@@ -30,7 +30,7 @@ int main(void) {
 
     state_init();
 
-    if (ioa_mapping_load("config/ioa_mapping.csv") <= 0) {
+    if (ioa_mapping_load("config/ioa_mapping.csv", cfg.server_count) <= 0) {
         printf("[MAIN] Failed to load IOA mapping\n");
         return 1;
     }

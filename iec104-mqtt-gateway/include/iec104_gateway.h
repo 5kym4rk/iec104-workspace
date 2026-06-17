@@ -7,12 +7,11 @@
 int iec104_gateway_start(const GatewayConfig *cfg);
 void iec104_gateway_stop(void);
 
+/* MQTT -> IEC104: đẩy giá trị lên TẤT CẢ server có ánh xạ IOA cho mapping này. */
 void iec104_gateway_on_mqtt_value(const IoaMapping *map, const char *payload);
-void iec104_gateway_on_command(int type_id, int ioa, float value);
 
-void iec104_send_single_point(int ioa, int type_id, int value);
-void iec104_send_double_point(int ioa, int type_id, int value);
-void iec104_send_float_point(int ioa, int type_id, float value);
+/* IEC104 -> MQTT: lệnh đến từ server_index với IOA tương ứng. */
+void iec104_gateway_on_command(int server_index, int type_id, int ioa, float value);
 
 void iec104_send_all_current_values(void);
 

@@ -20,9 +20,23 @@ static void trim(char *s) {
 void gateway_config_set_defaults(GatewayConfig *cfg) {
     memset(cfg, 0, sizeof(*cfg));
 
-    strcpy(cfg->iec_ip, "0.0.0.0");
-    cfg->iec_port = 2404;
-    cfg->common_address = 1;
+    /* Mặc định: 2 server cho 2 Master, cùng IP nhưng khác port. */
+    cfg->server_count = 2;
+
+    cfg->servers[0].used = 1;
+    strcpy(cfg->servers[0].name, "Master1");
+    strcpy(cfg->servers[0].ip, "0.0.0.0");
+    strcpy(cfg->servers[0].remote_ip, "0.0.0.0");
+    cfg->servers[0].port = 2404;
+    cfg->servers[0].common_address = 1;
+
+    cfg->servers[1].used = 1;
+    strcpy(cfg->servers[1].name, "Master2");
+    strcpy(cfg->servers[1].ip, "0.0.0.0");
+    strcpy(cfg->servers[1].remote_ip, "0.0.0.0");
+    cfg->servers[1].port = 2405;
+    cfg->servers[1].common_address = 1;
+
     cfg->t0 = 30;
     cfg->t1 = 15;
     cfg->t2 = 10;
@@ -40,6 +54,16 @@ void gateway_config_set_defaults(GatewayConfig *cfg) {
     strcpy(cfg->mqtt_subscribe_topic, "edge/edge0/channel/#");
 }
 
+/* Trả về index nếu section là "serverN" (N = 0..MAX_SERVERS-1), ngược lại -1. */
+static int parse_server_section(const char *section) {
+    if (strncmp(section, "server", 6) != 0) return -1;
+    const char *num = section + 6;
+    if (*num == '\0' || !isdigit((unsigned char)*num)) return -1;
+    int idx = atoi(num);
+    if (idx < 0 || idx >= MAX_SERVERS) return -1;
+    return idx;
+}
+
 int gateway_config_load(const char *path, GatewayConfig *cfg) {
     gateway_config_set_defaults(cfg);
 
@@ -48,6 +72,12 @@ int gateway_config_load(const char *path, GatewayConfig *cfg) {
         printf("[CONFIG] Cannot open %s, using defaults\n", path);
         return -1;
     }
+
+    /*
+     * Nếu file có ít nhất một section [serverN], ta coi như người dùng tự
+     * khai báo danh sách server và loại bỏ mặc định để tránh trộn lẫn.
+     */
+    int saw_server_section = 0;
 
     char line[512];
     char section[64] = "";
@@ -63,6 +93,30 @@ int gateway_config_load(const char *path, GatewayConfig *cfg) {
                 *end = '\0';
                 snprintf(section, sizeof(section), "%.*s",
                          (int)(sizeof(section) - 1), line + 1);
+
+                int idx = parse_server_section(section);
+                if (idx >= 0 && !saw_server_section) {
+                    /* Lần đầu thấy [serverN] -> xóa mặc định. */
+                    saw_server_section = 1;
+                    for (int s = 0; s < MAX_SERVERS; s++) cfg->servers[s].used = 0;
+                    cfg->server_count = 0;
+                }
+                if (idx >= 0) {
+                    cfg->servers[idx].used = 1;
+                    if (idx + 1 > cfg->server_count) cfg->server_count = idx + 1;
+                    if (cfg->servers[idx].name[0] == '\0')
+                        snprintf(cfg->servers[idx].name, sizeof(cfg->servers[idx].name),
+                                 "Master%d", idx + 1);
+                    /* IP/port mặc định nếu user không khai. */
+                    if (cfg->servers[idx].ip[0] == '\0')
+                        strcpy(cfg->servers[idx].ip, "0.0.0.0");
+                    if (cfg->servers[idx].remote_ip[0] == '\0')
+                        strcpy(cfg->servers[idx].remote_ip, "0.0.0.0");
+                    if (cfg->servers[idx].port == 0)
+                        cfg->servers[idx].port = 2404 + idx;
+                    if (cfg->servers[idx].common_address == 0)
+                        cfg->servers[idx].common_address = 1;
+                }
             }
             continue;
         }
@@ -77,10 +131,19 @@ int gateway_config_load(const char *path, GatewayConfig *cfg) {
         trim(key);
         trim(value);
 
-        if (strcmp(section, "iec104") == 0) {
-            if (strcmp(key, "server_ip") == 0) snprintf(cfg->iec_ip, sizeof(cfg->iec_ip), "%s", value);
-            else if (strcmp(key, "server_port") == 0) cfg->iec_port = atoi(value);
-            else if (strcmp(key, "common_address") == 0) cfg->common_address = atoi(value);
+        int sidx = parse_server_section(section);
+        if (sidx >= 0) {
+            ServerConfig *sc = &cfg->servers[sidx];
+            if (strcmp(key, "name") == 0) snprintf(sc->name, sizeof(sc->name), "%s", value);
+            else if (strcmp(key, "ip") == 0) snprintf(sc->ip, sizeof(sc->ip), "%s", value);
+            else if (strcmp(key, "remote_ip") == 0) snprintf(sc->remote_ip, sizeof(sc->remote_ip), "%s", value);
+            else if (strcmp(key, "port") == 0) sc->port = atoi(value);
+            else if (strcmp(key, "common_address") == 0) sc->common_address = atoi(value);
+        } else if (strcmp(section, "iec104") == 0) {
+            /* Khóa server_ip/server_port/common_address (legacy) -> server0. */
+            if (strcmp(key, "server_ip") == 0) snprintf(cfg->servers[0].ip, sizeof(cfg->servers[0].ip), "%s", value);
+            else if (strcmp(key, "server_port") == 0) cfg->servers[0].port = atoi(value);
+            else if (strcmp(key, "common_address") == 0) cfg->servers[0].common_address = atoi(value);
             else if (strcmp(key, "t0") == 0) cfg->t0 = atoi(value);
             else if (strcmp(key, "t1") == 0) cfg->t1 = atoi(value);
             else if (strcmp(key, "t2") == 0) cfg->t2 = atoi(value);
@@ -104,10 +167,16 @@ int gateway_config_load(const char *path, GatewayConfig *cfg) {
 }
 
 void gateway_config_print(const GatewayConfig *cfg) {
-    printf("[CONFIG] IEC104 server: %s:%d\n", cfg->iec_ip, cfg->iec_port);
-    printf("[CONFIG] CA=%d t0=%d t1=%d t2=%d t3=%d w=%d k=%d\n",
-           cfg->common_address, cfg->t0, cfg->t1, cfg->t2, cfg->t3,
-           cfg->window_w, cfg->window_k);
+    printf("[CONFIG] %d IEC104 server(s):\n", cfg->server_count);
+    for (int s = 0; s < cfg->server_count; s++) {
+        if (!cfg->servers[s].used) continue;
+        printf("[CONFIG]   server%d %s -> bind %s:%d CA=%d allow_master=%s\n",
+               s, cfg->servers[s].name, cfg->servers[s].ip,
+               cfg->servers[s].port, cfg->servers[s].common_address,
+               cfg->servers[s].remote_ip);
+    }
+    printf("[CONFIG] t0=%d t1=%d t2=%d t3=%d w=%d k=%d\n",
+           cfg->t0, cfg->t1, cfg->t2, cfg->t3, cfg->window_w, cfg->window_k);
     printf("[CONFIG] cot_size=%d asdu_size=%d ioa_size=%d\n",
            cfg->cot_size, cfg->asdu_size, cfg->ioa_size);
     printf("[CONFIG] MQTT broker: %s:%d\n", cfg->mqtt_host, cfg->mqtt_port);

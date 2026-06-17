@@ -1,10 +1,29 @@
 #ifndef GATEWAY_CONFIG_H
 #define GATEWAY_CONFIG_H
 
+#ifndef MAX_SERVERS
+#define MAX_SERVERS 4
+#endif
+
+/*
+ * Mỗi server IEC104 độc lập phục vụ một Master. Hai server phân biệt nhau
+ * bằng cặp (ip, port): cùng IP thì khác port, hoặc cùng port thì khác IP
+ * (bind trên 2 card mạng / 2 cổng Ethernet khác nhau).
+ */
 typedef struct {
-    char iec_ip[64];
-    int iec_port;
+    int used;
+    char name[32];        /* nhãn để in log, ví dụ "Master1" */
+    char ip[64];          /* IP server bind (0.0.0.0 = mọi card mạng) */
+    char remote_ip[64];   /* IP Master được phép kết nối (0.0.0.0 = chấp nhận mọi IP) */
+    int port;
     int common_address;
+} ServerConfig;
+
+typedef struct {
+    ServerConfig servers[MAX_SERVERS];
+    int server_count;
+
+    /* Tham số IEC104 dùng chung cho mọi server. */
     int t0;
     int t1;
     int t2;

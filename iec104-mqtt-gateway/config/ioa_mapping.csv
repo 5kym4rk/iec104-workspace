@@ -1,11 +1,11 @@
-ioa,type,direction,mqtt_topic,description
-1001,M_SP_NA_1,monitor,edge/edge0/channel/meter1/Type1Bit,Type 1 single point
-1002,M_DP_NA_1,monitor,edge/edge0/channel/meter1/Type3DoublePoint,Type 3 double point
-1003,M_ME_NC_1,monitor,edge/edge0/channel/meter1/Type13MeasuredFloat,Type 13 measured float
-1004,M_SP_TB_1,monitor,edge/edge0/channel/meter1/Type30BitTime,Type 30 single point with time
-1005,M_DP_TB_1,monitor,edge/edge0/channel/meter1/Type31DoublePointTime,Type 31 double point with time
-1006,M_ME_TF_1,monitor,edge/edge0/channel/meter1/Type36MeasuredFloatTime,Type 36 measured float with time
-2001,C_SC_NA_1,command,edge/edge0/channel/meter1/Type45SetBit,Type 45 single command
-2002,C_DC_NA_1,command,edge/edge0/channel/meter1/Type46SetDoublePoint,Type 46 double command
-2003,C_SE_NA_1,command,edge/edge0/channel/meter1/Type48SetNormalized,Type 48 setpoint normalized
-2004,C_SE_NC_1,command,edge/edge0/channel/meter1/Type50SetFloat,Type 50 setpoint float
+source_key,type,direction,mqtt_topic,ioa_master1,ioa_master2,description
+power_reg5,M_ME_NC_1,monitor,edge/edge0/channel/meter1/Type13MeasuredFloat,1000,2000,Power register 5 (Master1 IOA 1000 / Master2 IOA 2000)
+type1_bit,M_SP_NA_1,monitor,edge/edge0/channel/meter1/Type1Bit,1001,2001,Type 1 single point
+type3_double,M_DP_NA_1,monitor,edge/edge0/channel/meter1/Type3DoublePoint,1002,2002,Type 3 double point
+type30_bit_time,M_SP_TB_1,monitor,edge/edge0/channel/meter1/Type30BitTime,1004,2004,Type 30 single point with time
+type31_double_time,M_DP_TB_1,monitor,edge/edge0/channel/meter1/Type31DoublePointTime,1005,2005,Type 31 double point with time
+type36_float_time,M_ME_TF_1,monitor,edge/edge0/channel/meter1/Type36MeasuredFloatTime,1006,2006,Type 36 measured float with time
+cmd_set_bit,C_SC_NA_1,command,edge/edge0/channel/meter1/Type45SetBit,1501,2501,Type 45 single command
+cmd_set_double,C_DC_NA_1,command,edge/edge0/channel/meter1/Type46SetDoublePoint,1502,2502,Type 46 double command
+cmd_set_normalized,C_SE_NA_1,command,edge/edge0/channel/meter1/Type48SetNormalized,1503,2503,Type 48 setpoint normalized
+cmd_set_float,C_SE_NC_1,command,edge/edge0/channel/meter1/Type50SetFloat,1504,2504,Type 50 setpoint float
